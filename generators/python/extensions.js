@@ -3141,7 +3141,7 @@ Blockly.Python['robotextend_servo']=function(block){
         }else if(place=='LIGHT_BLUE'){
             Blockly.Python.definitions_[`servo${port}`] = `servo${port} = icrobot.servo_motor(${port},0x53)`;
         }else if(place=='LIGHT_YELLOW'){
-            Blockly.Python.definitions_[`servo${port}`] = `servo${port} = icrobot.servo_motor(${port},0x53)`;
+            Blockly.Python.definitions_[`servo${port}`] = `servo${port} = icrobot.servo_motor(${port},0x54)`;
         }
         
         return code;
