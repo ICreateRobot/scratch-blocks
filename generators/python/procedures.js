@@ -45,7 +45,12 @@ Blockly.Python['procedures_definition'] = function(block) {
       code += Blockly.Python.INDENT+ "global " + variablesName.join(', ') + "\n";
     }
 
+    var header = code;
     code = Blockly.Python.scrub_(block, code);
+    // AI Board 上旧积木可能引用已经删除的画布控件，跳过这些积木后空函数仍需要函数体。
+    if (typeof Blockly.Python.uiInitializationCode_ === 'string' && code === header && !variablesName.length) {
+      code += Blockly.Python.INDENT + 'pass\n';
+    }
   }
 
   Blockly.Python.customFunctions_[func] =code;

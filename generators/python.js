@@ -178,6 +178,10 @@ Blockly.Python.finish = function(code) {
     if (imports.length !== 0) {
         ret += imports.join('\n') + "\n\n";
     }
+    // 画布上的控件必须先构造。事件处理函数和普通积木接下来才可引用这些对象。
+    if (this.uiInitializationCode_) {
+        ret += this.uiInitializationCode_.trimEnd() + '\n\n';
+    }
     // custom function definitions
     if (customFunctions.length !== 0) {
         ret += customFunctions.join('\n') + "\n";
@@ -287,10 +291,18 @@ Blockly.Python.scrub_ = function(block, code) {
     // and it is a hat block, and it is not 'event_whenmicrobitbegin' block.
     // mean's it is in a function or it is custom function, add indent
     // at start of every line.
-    if (block.getSurroundParent() === null && code !== "" && block.previousConnection !== null &&
-        block.getTopStackBlock().type !== 'event_whenmicrobitbegin') {
+    if (typeof this.uiInitializationCode_ === 'string') {
+        // AI Board 的启动帽下直接生成顶层语句。子程序的直接子积木缩进一层，
+        // 控制积木的内层缩进继续由 statementToCode 生成。
+        if (code && block.previousConnection && block.getSurroundParent() === null &&
+            block.getRootBlock().type === 'procedures_definition') {
+            codeWithIndent = this.prefixLines(code, this.INDENT);
+            if (commentCode) commentCode = this.prefixLines(commentCode, this.INDENT);
+        }
+    } else if (block.getSurroundParent() === null && code !== "" && block.previousConnection !== null &&
+        (block.getTopStackBlock ? block.getTopStackBlock() : block.getRootBlock()).type !== 'event_whenmicrobitbegin') {
         // Add indent at start except custom function
-        var isTopLevelBlock = block.getTopStackBlock() === block;
+        var isTopLevelBlock = (block.getTopStackBlock ? block.getTopStackBlock() : block.getRootBlock()) === block;
         if (!isTopLevelBlock && block.type !== 'procedures_definition' &&
             block.type !== 'procedures_prototype') {
             codeWithIndent = Blockly.Python.INDENT + codeWithIndent;

@@ -234,7 +234,7 @@ class Gen_compressed(threading.Thread):
     self.gen_blocks("horizontal")
     self.gen_blocks("vertical")
     self.gen_blocks("common")
-    self.gen_generator("lua")
+    self.gen_generator("python")
 
   def gen_generator(self, language):
     target_filename = language + "_compressed.js"
@@ -469,6 +469,9 @@ class Gen_compressed(threading.Thread):
 
       code = HEADER + "\n" + json_data["compiledCode"].decode("utf-8")
       code = code.replace(remove, "")
+      if target_filename == "python_compressed.js":
+        # GUI 将 Python 生成器作为 ES 模块加载，须使用与积木工作区相同的 Blockly 实例。
+        code = code.replace(HEADER, HEADER + "import Blockly from 'scratch-blocks';\n", 1)
 
       # Trim down Google's (and only Google's) Apache licences.
       # The Closure Compiler preserves these.
