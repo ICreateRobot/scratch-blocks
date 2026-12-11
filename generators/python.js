@@ -91,6 +91,11 @@ Blockly.Python.INDENT = '    ';
 
 Blockly.Python.firstLoop = true;
 
+// IoT 起始积木是独立的设备回调入口，连接到它们的积木也属于有效的 Python 脚本。
+Blockly.Python.isIoTCallbackHat_ = function(block) {
+    return /^UIIoT_(?:label|image|text|button|switch|slider|gauge|joystick)Callback$/.test(block.type);
+};
+
 /**
  * Initialise the database of variable names.
  * @param {!Blockly.Workspace} workspace Workspace to generate code from.
@@ -300,8 +305,9 @@ Blockly.Python.scrub_ = function(block, code) {
             if (commentCode) commentCode = this.prefixLines(commentCode, this.INDENT);
         }
     } else if (block.getSurroundParent() === null && code !== "" && block.previousConnection !== null &&
+        !this.isIoTCallbackHat_(block.getRootBlock()) &&
         (block.getTopStackBlock ? block.getTopStackBlock() : block.getRootBlock()).type !== 'event_whenmicrobitbegin') {
-        // Add indent at start except custom function
+        // IoT 回调由自身统一缩进。其他脚本保留原有的顶层缩进规则。
         var isTopLevelBlock = (block.getTopStackBlock ? block.getTopStackBlock() : block.getRootBlock()) === block;
         if (!isTopLevelBlock && block.type !== 'procedures_definition' &&
             block.type !== 'procedures_prototype') {

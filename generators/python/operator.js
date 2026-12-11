@@ -43,7 +43,8 @@ Blockly.Python['operator_arithmetic'] = function(block) {
   while (parent.getParent()) {
       parent = parent.getParent();
   }
-  if(parent.type=='event_when' || parent.type=='procedures_definition'){
+  if(parent.type=='event_when' || parent.type=='procedures_definition' ||
+        Blockly.Python.isIoTCallbackHat_(parent)){
     return [code, order];
   }else{
       return ''
@@ -65,7 +66,8 @@ Blockly.Python['operator_random'] = function(block) {
   while (parent.getParent()) {
       parent = parent.getParent();
   }
-  if(parent.type=='event_when' || parent.type=='procedures_definition'){
+  if(parent.type=='event_when' || parent.type=='procedures_definition' ||
+        Blockly.Python.isIoTCallbackHat_(parent)){
     Blockly.Python.definitions_['import random'] = "import random";
     return [code, Blockly.Python.ORDER_FUNCTION_CALL];
   }else{
@@ -102,7 +104,8 @@ Blockly.Python['operator_compare'] = function(block) {
   while (parent.getParent()) {
       parent = parent.getParent();
   }
-  if(parent.type=='event_when' || parent.type=='procedures_definition'){
+  if(parent.type=='event_when' || parent.type=='procedures_definition' ||
+        Blockly.Python.isIoTCallbackHat_(parent)){
     return [code, order];
   }else{
       return ''
@@ -120,7 +123,8 @@ Blockly.Python['operator_notnone'] = function(block) {
   while (parent.getParent()) {
     parent = parent.getParent();
   }
-  if(parent.type=='event_when' || parent.type=='procedures_definition'){
+  if(parent.type=='event_when' || parent.type=='procedures_definition' ||
+        Blockly.Python.isIoTCallbackHat_(parent)){
     return [code, Blockly.Python.ORDER_NONE];
   }else{
       return ''
@@ -146,7 +150,8 @@ Blockly.Python['operator_operation'] = function(block) {
   while (parent.getParent()) {
       parent = parent.getParent();
   }
-  if(parent.type=='event_when' || parent.type=='procedures_definition'){
+  if(parent.type=='event_when' || parent.type=='procedures_definition' ||
+        Blockly.Python.isIoTCallbackHat_(parent)){
     return [code, order];
   }else{
       return ''
@@ -167,7 +172,8 @@ Blockly.Python['operator_not'] = function(block) {
   while (parent.getParent()) {
       parent = parent.getParent();
   }
-  if(parent.type=='event_when' || parent.type=='procedures_definition'){
+  if(parent.type=='event_when' || parent.type=='procedures_definition' ||
+        Blockly.Python.isIoTCallbackHat_(parent)){
     return [code, order];
   }else{
       return ''
@@ -185,7 +191,8 @@ Blockly.Python['operator_join'] = function(block) {
   while (parent.getParent()) {
       parent = parent.getParent();
   }
-  if(parent.type=='event_when' || parent.type=='procedures_definition'){
+  if(parent.type=='event_when' || parent.type=='procedures_definition' ||
+        Blockly.Python.isIoTCallbackHat_(parent)){
     return [code, Blockly.Python.ORDER_ADDITIVE];
   }else{
       return ''
@@ -210,7 +217,8 @@ Blockly.Python['operator_letter_of'] = function(block) {
   while (parent.getParent()) {
       parent = parent.getParent();
   }
-  if(parent.type=='event_when' || parent.type=='procedures_definition'){
+  if(parent.type=='event_when' || parent.type=='procedures_definition' ||
+        Blockly.Python.isIoTCallbackHat_(parent)){
     return [code, Blockly.Python.ORDER_MEMBER];
   }else{
       return ''
@@ -226,7 +234,8 @@ Blockly.Python['operator_length'] = function(block) {
   while (parent.getParent()) {
       parent = parent.getParent();
   }
-  if(parent.type=='event_when' || parent.type=='procedures_definition'){
+  if(parent.type=='event_when' || parent.type=='procedures_definition' ||
+        Blockly.Python.isIoTCallbackHat_(parent)){
     return [code, Blockly.Python.ORDER_FUNCTION_CALL];
   }else{
       return ''
@@ -244,7 +253,8 @@ Blockly.Python['operator_contains'] = function(block) {
   while (parent.getParent()) {
       parent = parent.getParent();
   }
-  if(parent.type=='event_when' || parent.type=='procedures_definition'){
+  if(parent.type=='event_when' || parent.type=='procedures_definition' ||
+        Blockly.Python.isIoTCallbackHat_(parent)){
     return [code, Blockly.Python.ORDER_RELATIONAL];
   }else{
       return ''
@@ -262,7 +272,8 @@ Blockly.Python['operator_mod'] = function(block) {
   while (parent.getParent()) {
       parent = parent.getParent();
   }
-  if(parent.type=='event_when' || parent.type=='procedures_definition'){
+  if(parent.type=='event_when' || parent.type=='procedures_definition' ||
+        Blockly.Python.isIoTCallbackHat_(parent)){
     return [code, order];
   }else{
       return ''
@@ -279,7 +290,8 @@ Blockly.Python['operator_round'] = function(block) {
   while (parent.getParent()) {
       parent = parent.getParent();
   }
-  if(parent.type=='event_when' || parent.type=='procedures_definition'){
+  if(parent.type=='event_when' || parent.type=='procedures_definition' ||
+        Blockly.Python.isIoTCallbackHat_(parent)){
     return [code, Blockly.Python.ORDER_FUNCTION_CALL];
   }else{
       return ''
@@ -295,7 +307,8 @@ Blockly.Python['operator_Num'] = function(block) {
   while (parent.getParent()) {
       parent = parent.getParent();
   }
-  if(parent.type=='event_when' || parent.type=='procedures_definition'){
+  if(parent.type=='event_when' || parent.type=='procedures_definition' ||
+        Blockly.Python.isIoTCallbackHat_(parent)){
     return [code, Blockly.Python.ORDER_NONE];
   }else{
       return ''
@@ -364,7 +377,8 @@ Blockly.Python['operator_mathop'] = function(block) {
   while (parent.getParent()) {
       parent = parent.getParent();
   }
-  if(parent.type=='event_when' || parent.type=='procedures_definition'){
+  if(parent.type=='event_when' || parent.type=='procedures_definition' ||
+        Blockly.Python.isIoTCallbackHat_(parent)){
     Blockly.Python.definitions_['import math'] = "import math";
     return [code, order];
   }else{

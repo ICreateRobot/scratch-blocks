@@ -25,22 +25,25 @@ goog.require('Blockly.Python');
 
 Blockly.Python['control_wait'] = function(block) {
     var arg0 = Blockly.Python.valueToCode(block, 'DURATION',
-        Blockly.Python.ORDER_FUNCTION_CALL);
+        Blockly.Python.ORDER_FUNCTION_CALL) || '0';
 
     var arg1 = block.getFieldValue('SECOND') || 'False';
     var code=''
     if(arg1=='s'){
         code = "time.sleep(" + arg0 + ")\n";
     }else{
-        let time=arg0/1000
-        code = "time.sleep(" + time + ")\n";
+        // 毫秒值可能来自回调参数或运算积木，表达式要在板端求值。
+        const milliseconds = Number(arg0);
+        const seconds = Number.isFinite(milliseconds) ? milliseconds / 1000 : '(' + arg0 + ') / 1000';
+        code = "time.sleep(" + seconds + ")\n";
     }
 
     let parent=block
     while (parent.getParent()) {
         parent = parent.getParent();
     }
-	if(parent.type=='event_when' || parent.type=='procedures_definition' || parent.type === 'event_whenflagclicked'){
+	if(parent.type=='event_when' || parent.type=='procedures_definition' || parent.type === 'event_whenflagclicked' ||
+        Blockly.Python.isIoTCallbackHat_(parent)){
         Blockly.Python.definitions_['import time'] = "import time";
         return code;
     }else{
@@ -65,7 +68,8 @@ Blockly.Python['control_repeat'] = function(block) {
     while (parent.getParent()) {
         parent = parent.getParent();
     }
-	if(parent.type=='event_when' || parent.type=='procedures_definition' || parent.type === 'event_whenflagclicked'){
+	if(parent.type=='event_when' || parent.type=='procedures_definition' || parent.type === 'event_whenflagclicked' ||
+        Blockly.Python.isIoTCallbackHat_(parent)){
         return code;
     }else{
         return ''
@@ -89,7 +93,8 @@ Blockly.Python['control_forever'] = function(block) {
     while (parent.getParent()) {
         parent = parent.getParent();
     }
-	if(parent.type=='event_when' || parent.type=='procedures_definition' || parent.type === 'event_whenflagclicked'){
+	if(parent.type=='event_when' || parent.type=='procedures_definition' || parent.type === 'event_whenflagclicked' ||
+        Blockly.Python.isIoTCallbackHat_(parent)){
         return code;
     }else{
         return ''
@@ -117,7 +122,8 @@ Blockly.Python['control_if'] = function(block) {
     while (parent.getParent()) {
         parent = parent.getParent();
     }
-	if(parent.type=='event_when' || parent.type=='procedures_definition' || parent.type === 'event_whenflagclicked'){
+	if(parent.type=='event_when' || parent.type=='procedures_definition' || parent.type === 'event_whenflagclicked' ||
+        Blockly.Python.isIoTCallbackHat_(parent)){
         return code;
     }else{
         return ''
@@ -149,7 +155,8 @@ Blockly.Python['control_if_else'] = function(block) {
     while (parent.getParent()) {
         parent = parent.getParent();
     }
-	if(parent.type=='event_when' || parent.type=='procedures_definition' || parent.type === 'event_whenflagclicked'){
+	if(parent.type=='event_when' || parent.type=='procedures_definition' || parent.type === 'event_whenflagclicked' ||
+        Blockly.Python.isIoTCallbackHat_(parent)){
         return code;
     }else{
         return ''
@@ -159,14 +166,15 @@ Blockly.Python['control_if_else'] = function(block) {
 
 Blockly.Python['control_wait_until'] = function(block) {
     var argument = Blockly.Python.valueToCode(block, 'CONDITION',
-        Blockly.Python.ORDER_UNARY_POSTFIX) || 'False';
+        Blockly.Python.ORDER_NONE) || 'False';
     var code = "while not (" + argument + "):\n";
     code += Blockly.Python.INDENT + "repeat()\n";
     let parent=block
     while (parent.getParent()) {
         parent = parent.getParent();
     }
-	if(parent.type=='event_when' || parent.type=='procedures_definition' || parent.type === 'event_whenflagclicked'){
+	if(parent.type=='event_when' || parent.type=='procedures_definition' || parent.type === 'event_whenflagclicked' ||
+        Blockly.Python.isIoTCallbackHat_(parent)){
         return code;
     }else{
         return ''
@@ -175,7 +183,7 @@ Blockly.Python['control_wait_until'] = function(block) {
 
 Blockly.Python['control_repeat_until'] = function(block) {
     var argument = Blockly.Python.valueToCode(block, 'CONDITION',
-        Blockly.Python.ORDER_UNARY_POSTFIX) || 'False';
+        Blockly.Python.ORDER_NONE) || 'False';
 
     var branch = Blockly.Python.statementToCode(block, 'SUBSTACK');
     branch = Blockly.Python.addLoopTrap(branch, block.id);
@@ -187,7 +195,8 @@ Blockly.Python['control_repeat_until'] = function(block) {
     while (parent.getParent()) {
         parent = parent.getParent();
     }
-	if(parent.type=='event_when' || parent.type=='procedures_definition' || parent.type === 'event_whenflagclicked'){
+	if(parent.type=='event_when' || parent.type=='procedures_definition' || parent.type === 'event_whenflagclicked' ||
+        Blockly.Python.isIoTCallbackHat_(parent)){
         return code;
     }else{
         return ''
@@ -198,7 +207,7 @@ Blockly.Python['control_repeat_until'] = function(block) {
 Blockly.Python['control_while'] = function(block) {
 
     var argument = Blockly.Python.valueToCode(block, 'CONDITION',
-        Blockly.Python.ORDER_UNARY_POSTFIX) || 'False';
+        Blockly.Python.ORDER_NONE) || 'False';
     var branch = Blockly.Python.statementToCode(block, 'SUBSTACK');
     branch = Blockly.Python.addLoopTrap(branch, block.id);
 
@@ -214,7 +223,8 @@ Blockly.Python['control_while'] = function(block) {
     while (parent.getParent()) {
         parent = parent.getParent();
     }
-	if(parent.type=='event_when' || parent.type=='procedures_definition' || parent.type === 'event_whenflagclicked'){
+	if(parent.type=='event_when' || parent.type=='procedures_definition' || parent.type === 'event_whenflagclicked' ||
+        Blockly.Python.isIoTCallbackHat_(parent)){
         return code;
     }else{
         return ''

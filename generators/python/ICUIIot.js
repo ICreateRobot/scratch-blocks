@@ -20,7 +20,7 @@ Blockly.Python['UIIoT_connectNetwork'] = function(block) {
     const ssid = Blockly.Python.valueToCode(block, 'SSID', Blockly.Python.ORDER_NONE);
     const password = Blockly.Python.valueToCode(block, 'PASSWORD', Blockly.Python.ORDER_NONE);
 
-    const pythonCode = `connect_network(ssid="${ssid}", password="${password}")\n`;
+    const pythonCode = `connect_network(ssid=${ssid}, password=${password})\n`;
 
     if(isCurrentBlockHat(block)){
         return pythonCode
@@ -28,381 +28,63 @@ Blockly.Python['UIIoT_connectNetwork'] = function(block) {
     return '';
 };
 
-//标签
+// 读数起始积木只有 DATA 插槽。交互起始积木用标准生成流程处理下接的语句链，
+// 同时保留嵌套语句、禁用状态和扩展积木所需的导入。
+function defineIoTCallback(block, componentType, parameters, returnsData) {
+    const generator = Blockly.Python;
+    const callbackName = componentType + '_' + block.getFieldValue('ITEM') + '_callback';
+    const statements = returnsData ? '' : generator.blockToCode(block.getNextBlock());
+
+    // 回调内给 Scratch 变量赋值时应更新模块级变量。板端传入的事件参数保留为局部变量。
+    const variables = statements ? Object.values(generator.variables_)
+        .map(definition => definition.split('=')[0].trim())
+        .filter(name => !parameters.includes(name)) : [];
+    const globals = variables.length ? 'global ' + variables.join(', ') + '\n' : '';
+    let body = globals + statements;
+    if (returnsData) {
+        // DATA 可以连接变量或运算积木。没有可生成的表达式时返回 None。
+        const data = generator.valueToCode(block, 'DATA', generator.ORDER_NONE) || 'None';
+        body += 'return ' + data + '\n';
+    } else if (!statements.split('\n').some(line => /^\s*[^#\s]/.test(line))) {
+        // 只有注释或没有语句的函数体也需要一条有效的 Python 语句。
+        body += 'pass\n';
+    }
+
+    generator.customFunctions_[callbackName] =
+        'def ' + callbackName + '(' + parameters.join(', ') + '):\n' +
+        generator.prefixLines(body, generator.INDENT);
+    // 整条语句链已写入函数定义，请求生成器跳过默认的顶层输出。
+    return null;
+}
+
 Blockly.Python['UIIoT_labelCallback'] = function(block) {
-    const ITEM = block.getFieldValue('ITEM');
-    const DATA = Blockly.Python.valueToCode(block, 'DATA',Blockly.Python.ORDER_NONE) || Blockly.Python.statementToCode(block,'DATA');
-
-    let childVariables=[]
-    for (let name in Blockly.Python.variables_) {
-        let varDef = Blockly.Python.variables_[name];
-    
-        // 去掉 " = 0"，只保留变量名
-        let varName = varDef.split('=')[0].trim();
-        childVariables.push(varName);
-    }
-
-    let globalLine = '';
-    if (childVariables.length > 0) {
-        globalLine = Blockly.Python.INDENT +
-            'global ' + childVariables.join(', ') + '\n';
-    }
-    const pythonCode = `def label_${ITEM}_callback():\n${Blockly.Python.INDENT}return ${DATA}\n`;
-
-    Blockly.Python.customFunctions_[`label_${ITEM}_callback`] = pythonCode;
+    return defineIoTCallback(block, 'label', [], true);
 };
 
-//图片
 Blockly.Python['UIIoT_imageCallback'] = function(block) {
-    const ITEM = block.getFieldValue('ITEM');
-    const DATA = Blockly.Python.valueToCode(block, 'DATA',Blockly.Python.ORDER_NONE) || Blockly.Python.statementToCode(block,'DATA');
-
-    let childVariables=[]
-    for (let name in Blockly.Python.variables_) {
-        let varDef = Blockly.Python.variables_[name];
-    
-        // 去掉 " = 0"，只保留变量名
-        let varName = varDef.split('=')[0].trim();
-        childVariables.push(varName);
-    }
-
-    let globalLine = '';
-    if (childVariables.length > 0) {
-        globalLine = Blockly.Python.INDENT +
-            'global ' + childVariables.join(', ') + '\n';
-    }
-    const pythonCode = `def image_${ITEM}_callback():\n${Blockly.Python.INDENT}return ${DATA}\n`;
-
-    Blockly.Python.customFunctions_[`image_${ITEM}_callback`] = pythonCode;
+    return defineIoTCallback(block, 'image', [], true);
 };
 
-//文本输入
 Blockly.Python['UIIoT_textCallback'] = function(block) {
-    const ITEM = block.getFieldValue('ITEM');
-
-    hiddeBlock.clear()
-    let code = '';
-
-    let currentBlock = block.nextConnection.targetBlock();
-
-    while (currentBlock) {
-        // currentBlock._generatedByHat = true;
-        hiddeBlock.add(currentBlock)
-
-        let generator = Blockly.Python[currentBlock.type];
-
-        if (generator) {
-
-            let blockCode = generator(currentBlock);
-
-            if (Array.isArray(blockCode)) {
-                blockCode = blockCode[0];
-            }
-
-            code += blockCode;
-        }
-
-        currentBlock = currentBlock.getNextBlock();
-    }
-    console.log('wwwww',code)
-    console.log('eeeeee',code.length)
-
-    // code = Blockly.Python.prefixLines(
-    //     code,
-    //     Blockly.Python.INDENT
-    // );
-    let childCode = code ?  Blockly.Python.prefixLines(
-        code,
-        Blockly.Python.INDENT
-    ):Blockly.Python.INDENT+'pass'+'\n'
-
-
-    let childVariables=[]
-    for (let name in Blockly.Python.variables_) {
-        let varDef = Blockly.Python.variables_[name];
-    
-        // 去掉 " = 0"，只保留变量名
-        let varName = varDef.split('=')[0].trim();
-    
-        if (varName !== 'iot_text_value') {
-            childVariables.push(varName);
-        }
-    }
-
-    let globalLine = '';
-    if (childVariables.length > 0) {
-        globalLine = Blockly.Python.INDENT +
-            'global ' + childVariables.join(', ') + '\n';
-    }
-    const pythonCode = `def text_${ITEM}_callback(iot_text_value):\n${childCode.includes('pass')?'':globalLine}${childCode}`;
-
-    Blockly.Python.customFunctions_[`text_${ITEM}_callback`] = pythonCode;
+    return defineIoTCallback(block, 'text', ['iot_text_value'], false);
 };
 
-//按钮
 Blockly.Python['UIIoT_buttonCallback'] = function(block) {
-    const ITEM = block.getFieldValue('ITEM');
-
-    hiddeBlock.clear()
-    let code = '';
-
-    let currentBlock = block.nextConnection.targetBlock();
-
-    while (currentBlock) {
-        // currentBlock._generatedByHat = true;
-        hiddeBlock.add(currentBlock)
-
-        let generator = Blockly.Python[currentBlock.type];
-
-        if (generator) {
-
-            let blockCode = generator(currentBlock);
-
-            if (Array.isArray(blockCode)) {
-                blockCode = blockCode[0];
-            }
-
-            code += blockCode;
-        }
-
-        currentBlock = currentBlock.getNextBlock();
-    }
-    console.log('wwwww',code)
-    console.log('eeeeee',code.length)
-
-    // code = Blockly.Python.prefixLines(
-    //     code,
-    //     Blockly.Python.INDENT
-    // );
-    let childCode = code ?  Blockly.Python.prefixLines(
-        code,
-        Blockly.Python.INDENT
-    ):Blockly.Python.INDENT+'pass'+'\n'
-    let childVariables=[]
-    for (let name in Blockly.Python.variables_) {
-        let varDef = Blockly.Python.variables_[name];
-    
-        // 去掉 " = 0"，只保留变量名
-        let varName = varDef.split('=')[0].trim();
-    
-        childVariables.push(varName);
-    }
-
-    let globalLine = '';
-    if (childVariables.length > 0) {
-        globalLine = Blockly.Python.INDENT +
-            'global ' + childVariables.join(', ') + '\n';
-    }
-    const pythonCode = `def button_${ITEM}_callback():\n${childCode.includes('pass')?'':globalLine}${childCode}`;
-
-    Blockly.Python.customFunctions_[`button_${ITEM}_callback`] = pythonCode;
+    return defineIoTCallback(block, 'button', [], false);
 };
 
-//开关
 Blockly.Python['UIIoT_switchCallback'] = function(block) {
-    const ITEM = block.getFieldValue('ITEM');
-
-    hiddeBlock.clear()
-    let code = '';
-
-    let currentBlock = block.nextConnection.targetBlock();
-
-    while (currentBlock) {
-        // currentBlock._generatedByHat = true;
-        hiddeBlock.add(currentBlock)
-
-        let generator = Blockly.Python[currentBlock.type];
-
-        if (generator) {
-
-            let blockCode = generator(currentBlock);
-
-            if (Array.isArray(blockCode)) {
-                blockCode = blockCode[0];
-            }
-
-            code += blockCode;
-        }
-
-        currentBlock = currentBlock.getNextBlock();
-    }
-    console.log('wwwww',code)
-    console.log('eeeeee',code.length)
-
-    // code = Blockly.Python.prefixLines(
-    //     code,
-    //     Blockly.Python.INDENT
-    // );
-    let childCode = code ?  Blockly.Python.prefixLines(
-        code,
-        Blockly.Python.INDENT
-    ):Blockly.Python.INDENT+'pass'+'\n'
-    let childVariables=[]
-    for (let name in Blockly.Python.variables_) {
-        let varDef = Blockly.Python.variables_[name];
-    
-        // 去掉 " = 0"，只保留变量名
-        let varName = varDef.split('=')[0].trim();
-    
-        if (varName !== 'iot_switch_value') {
-            childVariables.push(varName);
-        }
-    }
-
-    let globalLine = '';
-    if (childVariables.length > 0) {
-        globalLine = Blockly.Python.INDENT +
-            'global ' + childVariables.join(', ') + '\n';
-    }
-    const pythonCode = `def switch_${ITEM}_callback(iot_switch_value):\n${childCode.includes('pass')?'':globalLine}${childCode}`;
-
-    Blockly.Python.customFunctions_[`switch_${ITEM}_callback`] = pythonCode;
+    return defineIoTCallback(block, 'switch', ['iot_switch_value'], false);
 };
 
-//滑块
 Blockly.Python['UIIoT_sliderCallback'] = function(block) {
-    const ITEM = block.getFieldValue('ITEM');
-
-    hiddeBlock.clear()
-    let code = '';
-
-    let currentBlock = block.nextConnection.targetBlock();
-
-    while (currentBlock) {
-        // currentBlock._generatedByHat = true;
-        hiddeBlock.add(currentBlock)
-
-        let generator = Blockly.Python[currentBlock.type];
-
-        if (generator) {
-
-            let blockCode = generator(currentBlock);
-
-            if (Array.isArray(blockCode)) {
-                blockCode = blockCode[0];
-            }
-
-            code += blockCode;
-        }
-
-        currentBlock = currentBlock.getNextBlock();
-    }
-    console.log('wwwww',code)
-    console.log('eeeeee',code.length)
-
-    // code = Blockly.Python.prefixLines(
-    //     code,
-    //     Blockly.Python.INDENT
-    // );
-    let childCode = code ?  Blockly.Python.prefixLines(
-        code,
-        Blockly.Python.INDENT
-    ):Blockly.Python.INDENT+'pass'+'\n'
-    let childVariables=[]
-    for (let name in Blockly.Python.variables_) {
-        let varDef = Blockly.Python.variables_[name];
-    
-        // 去掉 " = 0"，只保留变量名
-        let varName = varDef.split('=')[0].trim();
-    
-        if (varName !== 'iot_slider_value') {
-            childVariables.push(varName);
-        }
-    }
-
-    let globalLine = '';
-    if (childVariables.length > 0) {
-        globalLine = Blockly.Python.INDENT +
-            'global ' + childVariables.join(', ') + '\n';
-    }
-    const pythonCode = `def slider_${ITEM}_callback(iot_slider_value):\n${childCode.includes('pass')?'':globalLine}${childCode}`;
-
-    Blockly.Python.customFunctions_[`slider_${ITEM}_callback`] = pythonCode;
+    return defineIoTCallback(block, 'slider', ['iot_slider_value'], false);
 };
 
-//仪表盘
 Blockly.Python['UIIoT_gaugeCallback'] = function(block) {
-    const ITEM = block.getFieldValue('ITEM');
-    const DATA = Blockly.Python.valueToCode(block, 'DATA',Blockly.Python.ORDER_NONE) || Blockly.Python.statementToCode(block,'DATA');
-
-    let childVariables=[]
-    for (let name in Blockly.Python.variables_) {
-        let varDef = Blockly.Python.variables_[name];
-    
-        // 去掉 " = 0"，只保留变量名
-        let varName = varDef.split('=')[0].trim();
-    
-        childVariables.push(varName);
-    }
-
-    let globalLine = '';
-    if (childVariables.length > 0) {
-        globalLine = Blockly.Python.INDENT +
-            'global ' + childVariables.join(', ') + '\n';
-    }
-    const pythonCode = `def gauge_${ITEM}_callback():\n${Blockly.Python.INDENT}return ${DATA}\n`;
-
-    Blockly.Python.customFunctions_[`gauge_${ITEM}_callback`] = pythonCode;
+    return defineIoTCallback(block, 'gauge', [], true);
 };
 
-//遥感
 Blockly.Python['UIIoT_joystickCallback'] = function(block) {
-    const ITEM = block.getFieldValue('ITEM');
-
-    hiddeBlock.clear()
-    let code = '';
-
-    let currentBlock = block.nextConnection.targetBlock();
-
-    while (currentBlock) {
-        // currentBlock._generatedByHat = true;
-        hiddeBlock.add(currentBlock)
-
-        let generator = Blockly.Python[currentBlock.type];
-
-        if (generator) {
-
-            let blockCode = generator(currentBlock);
-
-            if (Array.isArray(blockCode)) {
-                blockCode = blockCode[0];
-            }
-
-            code += blockCode;
-        }
-
-        currentBlock = currentBlock.getNextBlock();
-    }
-    // console.log('wwwww',code)
-    // console.log('eeeeee',code.length)
-
-    // code = Blockly.Python.prefixLines(
-    //     code,
-    //     Blockly.Python.INDENT
-    // );
-    let childCode = code ?  Blockly.Python.prefixLines(
-        code,
-        Blockly.Python.INDENT
-    ):Blockly.Python.INDENT+'pass'+'\n'
-    let childVariables=[]
-
-    for (let name in Blockly.Python.variables_) {
-        let varDef = Blockly.Python.variables_[name];
-    
-        // 去掉 " = 0"，只保留变量名
-        let varName = varDef.split('=')[0].trim();
-    
-        if (varName !== 'iot_joystick_Xvalue' && varName !== 'iot_joystick_Yvalue') {
-            childVariables.push(varName);
-        }
-    }
-
-    let globalLine = '';
-    if (childVariables.length > 0) {
-        globalLine = Blockly.Python.INDENT +
-            'global ' + childVariables.join(', ') + '\n';
-    }
-    const pythonCode = `def joystick_${ITEM}_callback(iot_joystick_Xvalue,iot_joystick_Yvalue):\n${childCode.includes('pass')?'':globalLine}${childCode}`;
-
-    Blockly.Python.customFunctions_[`joystick_${ITEM}_callback`] = pythonCode;
+    return defineIoTCallback(block, 'joystick', ['iot_joystick_Xvalue', 'iot_joystick_Yvalue'], false);
 };

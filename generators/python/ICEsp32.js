@@ -3,11 +3,13 @@
 goog.provide('Blockly.Python.UIEditor');
 goog.require('Blockly.Python');
 
-// 启动、子程序及 UI 回调中的积木属于可执行脚本。游离的命令和读值块不生成代码。
+// 只有放在已启用脚本中的 UI 命令和读值块才生成代码，游离的积木不会单独执行。
+// IoT 事件和读数积木都会生成设备回调，允许屏幕命令与读值块在对应回调里使用。
 function isCurrentBlockHat(block) {
     const root = block.getRootBlock();
     return root !== block && !root.disabled &&
-        /^(?:event_when|procedures_definition$|UIEditor_when|UIIoT_textCallback$)/.test(root.type);
+        (/^(?:event_when|procedures_definition$|UIEditor_when)/.test(root.type) ||
+            Blockly.Python.isIoTCallbackHat_(root));
 }
 
 function hexColorTo0x(color) {
@@ -521,27 +523,9 @@ Blockly.Python['UIEditor_setButtonFontSize'] = function(block) {
     }
     return '';
 };
-let hiddeBlock=new Set()
-
-const oldScrub = Blockly.Python.scrub_;
-
-Blockly.Python.scrub_ = function(block, code, thisOnly) {
-
-
-    if (hiddeBlock.has(block)) {
-        return '';
-    }
-    // if (block._generatedByHat) {
-    //     return '';
-    // }
-
-    return oldScrub.call(this, block, code, thisOnly);
-};
-
 const oldWorkspaceToCode = Blockly.Python.workspaceToCode;
 
 Blockly.Python.workspaceToCode = function(workspace, uiInitializationCode) {
-    hiddeBlock.clear();
     const previousVariableDB = this.variableDB_;
     // 记录本次生成的初始化代码和变量名。旧项目引用已删除控件时，跳过对应的
     // 积木调用，让后面的积木仍能生成，并避免脚本访问不存在的 Python 对象。
@@ -561,12 +545,13 @@ Blockly.Python.workspaceToCode = function(workspace, uiInitializationCode) {
         delete this.uiInitializationCode_;
         delete this.uiComponentNames_;
         if (typeof uiInitializationCode === 'string') this.variableDB_ = previousVariableDB;
-        hiddeBlock.clear();
     }
 };
 
 const oldBlockToCode = Blockly.Python.blockToCode;
 Blockly.Python.blockToCode = function(block) {
+    // 禁用起始积木时跳过整个 IoT 回调，防止下接语句被当成启动代码。
+    if (block && block.disabled && this.isIoTCallbackHat_(block)) return '';
     if (block && this.uiComponentNames_) {
         // 这些 opcode 的组件类型与下拉字段对应，例如 setLabelText 使用 LABEL 字段。
         const component = /^UIEditor_(set|get|when)(Title|Label|Rectangle|Circle|Line|Button|Switch|Slider|Image)/.exec(block.type);
