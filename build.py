@@ -249,6 +249,8 @@ class Gen_compressed(threading.Thread):
 
     filenames = glob.glob(
         os.path.join("generators", language, "*.js"))
+    # Load shared generators (e.g. ICAIBoard.js) before their companion files.
+    filenames.sort(key=str.lower)
     filenames.insert(0, os.path.join("generators", language + ".js"))
     for filename in filenames:
       params.append(("js_file", filename))

@@ -24,31 +24,24 @@ goog.require('Blockly.Python');
 
 
 Blockly.Python['control_wait'] = function(block) {
-    var arg0 = Blockly.Python.valueToCode(block, 'DURATION',
-        Blockly.Python.ORDER_FUNCTION_CALL) || '0';
+    const generator = Blockly.Python;
+    const duration = generator.valueToCode(block, 'DURATION', generator.ORDER_FUNCTION_CALL) || '0';
+    const root = block.getRootBlock();
+    if (root.type !== 'event_when' && root.type !== 'procedures_definition' && root.type !== 'event_whenflagclicked' &&
+        !generator.isIoTCallbackHat_(root)) return '';
 
-    var arg1 = block.getFieldValue('SECOND') || 'False';
-    var code=''
-    if(arg1=='s'){
-        code = "time.sleep(" + arg0 + ")\n";
-    }else{
-        // 毫秒值可能来自回调参数或运算积木，表达式要在板端求值。
-        const milliseconds = Number(arg0);
-        const seconds = Number.isFinite(milliseconds) ? milliseconds / 1000 : '(' + arg0 + ') / 1000';
-        code = "time.sleep(" + seconds + ")\n";
+    let time = 'time';
+    if (typeof generator.uiInitializationCode_ === 'string') {
+        // 手动等待和循环末尾的自动延时共用一次导入及同一个模块别名。
+        time = generator.aiboardModule_('time');
+    } else {
+        generator.definitions_['import time'] = 'import time';
     }
-
-    let parent=block
-    while (parent.getParent()) {
-        parent = parent.getParent();
-    }
-	if(parent.type=='event_when' || parent.type=='procedures_definition' || parent.type === 'event_whenflagclicked' ||
-        Blockly.Python.isIoTCallbackHat_(parent)){
-        Blockly.Python.definitions_['import time'] = "import time";
-        return code;
-    }else{
-        return ''
-    }
+    if (block.getFieldValue('SECOND') === 's') return time + '.sleep(' + duration + ')\n';
+    // 毫秒值可能来自回调参数或运算积木，表达式要在板端求值。
+    const milliseconds = Number(duration);
+    const seconds = Number.isFinite(milliseconds) ? milliseconds / 1000 : '(' + duration + ') / 1000';
+    return time + '.sleep(' + seconds + ')\n';
 };
 
 Blockly.Python['control_repeat'] = function(block) {
@@ -70,7 +63,7 @@ Blockly.Python['control_repeat'] = function(block) {
     }
 	if(parent.type=='event_when' || parent.type=='procedures_definition' || parent.type === 'event_whenflagclicked' ||
         Blockly.Python.isIoTCallbackHat_(parent)){
-        return code;
+        return code + Blockly.Python.aiBoardLoopDelay_();
     }else{
         return ''
     }
@@ -95,7 +88,7 @@ Blockly.Python['control_forever'] = function(block) {
     }
 	if(parent.type=='event_when' || parent.type=='procedures_definition' || parent.type === 'event_whenflagclicked' ||
         Blockly.Python.isIoTCallbackHat_(parent)){
-        return code;
+        return code + Blockly.Python.aiBoardLoopDelay_();
     }else{
         return ''
     }
@@ -175,7 +168,7 @@ Blockly.Python['control_wait_until'] = function(block) {
     }
 	if(parent.type=='event_when' || parent.type=='procedures_definition' || parent.type === 'event_whenflagclicked' ||
         Blockly.Python.isIoTCallbackHat_(parent)){
-        return code;
+        return code + Blockly.Python.aiBoardLoopDelay_();
     }else{
         return ''
     }
@@ -197,7 +190,7 @@ Blockly.Python['control_repeat_until'] = function(block) {
     }
 	if(parent.type=='event_when' || parent.type=='procedures_definition' || parent.type === 'event_whenflagclicked' ||
         Blockly.Python.isIoTCallbackHat_(parent)){
-        return code;
+        return code + Blockly.Python.aiBoardLoopDelay_();
     }else{
         return ''
     }
@@ -225,7 +218,7 @@ Blockly.Python['control_while'] = function(block) {
     }
 	if(parent.type=='event_when' || parent.type=='procedures_definition' || parent.type === 'event_whenflagclicked' ||
         Blockly.Python.isIoTCallbackHat_(parent)){
-        return code;
+        return code + Blockly.Python.aiBoardLoopDelay_();
     }else{
         return ''
     }

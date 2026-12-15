@@ -2,6 +2,7 @@
 
 goog.provide('Blockly.Python.UIIot');
 goog.require('Blockly.Python');
+goog.require('Blockly.Python.AIBoard');
 //远程显示二维码
 Blockly.Python['UIIoT_showQRCode'] = function(block) {
     const x = Blockly.Python.valueToCode(block, 'X', Blockly.Python.ORDER_NONE);
@@ -15,17 +16,16 @@ Blockly.Python['UIIoT_showQRCode'] = function(block) {
     }
     return '';
 };
-//连接网络
+// 连接网络
 Blockly.Python['UIIoT_connectNetwork'] = function(block) {
-    const ssid = Blockly.Python.valueToCode(block, 'SSID', Blockly.Python.ORDER_NONE);
-    const password = Blockly.Python.valueToCode(block, 'PASSWORD', Blockly.Python.ORDER_NONE);
+    if (!isCurrentBlockHat(block)) return '';
 
-    const pythonCode = `connect_network(ssid=${ssid}, password=${password})\n`;
-
-    if(isCurrentBlockHat(block)){
-        return pythonCode
-    }
-    return '';
+    const generator = Blockly.Python;
+    const ssid = generator.valueToCode(block, 'SSID', generator.ORDER_NONE);
+    const password = generator.valueToCode(block, 'PASSWORD', generator.ORDER_NONE);
+    // 有效脚本中的连接网络积木才登记导入。同一程序共用一次导入，并使用实际模块别名避开同名变量。
+    const bot = generator.aiboardModule_('bot');
+    return `${bot}.connect_network(ssid=${ssid}, password=${password})\n`;
 };
 
 // 读数起始积木只有 DATA 插槽。交互起始积木用标准生成流程处理下接的语句链，

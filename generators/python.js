@@ -91,6 +91,13 @@ Blockly.Python.INDENT = '    ';
 
 Blockly.Python.firstLoop = true;
 
+// AI Board 下载模式使用同一条路径传入画布初始化字符串，空画布也会传入字符串。
+// 每轮结束时暂停 10 毫秒，给板端串口任务调度时间。模块名走名称表，避免与用户变量同名。
+Blockly.Python.aiBoardLoopDelay_ = function() {
+    if (typeof this.uiInitializationCode_ !== 'string') return '';
+    return this.INDENT + this.aiboardModule_('time') + '.sleep(0.01)\n';
+};
+
 // IoT 起始积木是独立的设备回调入口，连接到它们的积木也属于有效的 Python 脚本。
 Blockly.Python.isIoTCallbackHat_ = function(block) {
     return /^UIIoT_(?:label|image|text|button|switch|slider|gauge|joystick)Callback$/.test(block.type);
@@ -147,6 +154,9 @@ Blockly.Python.init = function(workspace) {
 Blockly.Python.finish = function(code) {
     // alert(code)
     console.log('finish----', code)
+    // 旧项目可能由设备事件生成一个额外的轮询循环。先登记延时所需的导入，再输出导入表。
+    var pollingDelay = Blockly.Python.firstLoop && Object.keys(Blockly.Python.loops_).length ?
+        Blockly.Python.aiBoardLoopDelay_() : '';
         // Convert the imports dictionary into a list.
     var imports = [];
     for (var name in Blockly.Python.imports_) {
@@ -215,17 +225,19 @@ Blockly.Python.finish = function(code) {
     if (loops.length !== 0) {
         // if there is no loop add a empty loop function.
         if (Blockly.Python.firstLoop) {
-            ret += "while True:\n" + Blockly.Python.INDENT + "repeat()\n\n";
+            ret += "while True:\n" + Blockly.Python.INDENT + "repeat()\n" + pollingDelay + "\n";
             // replace the useless pass.
             ret = ret.replace(/\npass\n/g, '');
         }
     } else {
-        // if no repeat delet all repeat() call in code.
-        var repeatFunctions = ret.match(/:\n *repeat\(\)\n/g);
-
-        for (var func in repeatFunctions) {
-            var spaceLength = repeatFunctions[func].match(/\s+/g)[0].length;
-            ret = ret.replace(/:\n *repeat\(\)\n/, ':\n' + ' '.repeat(spaceLength) + 'pass\n');
+        // AI Board 的循环体已有延时语句，删除占位调用后仍是有效的 Python。
+        // 其他设备沿用原有的空循环处理。
+        if (typeof this.uiInitializationCode_ !== 'string') {
+            var repeatFunctions = ret.match(/:\n *repeat\(\)\n/g);
+            for (var func in repeatFunctions) {
+                var spaceLength = repeatFunctions[func].match(/\s+/g)[0].length;
+                ret = ret.replace(/:\n *repeat\(\)\n/, ':\n' + ' '.repeat(spaceLength) + 'pass\n');
+            }
         }
 
         ret = ret.replace(/ *repeat\(\)\n/g, '');
